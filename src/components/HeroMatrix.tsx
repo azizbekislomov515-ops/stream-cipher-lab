@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ROLES, word } from "@/lib/ciphers";
-import { ROLE_META } from "@/components/ui";
+import { MATRIX_TEXT, ROLE_META } from "@/components/ui";
 
 // ChaCha20 chorak raund guruhlari (RFC 8439 §2.3): ustunlar va diagonallar
 const COLUMN = (i: number) => [i % 4, (i % 4) + 4, (i % 4) + 8, (i % 4) + 12];
@@ -16,7 +16,8 @@ export function HeroMatrix({ words }: { words: number[] }) {
 
   return (
     <figure>
-      <div className="grid grid-cols-4 gap-1.5 font-mono text-[11px] sm:text-xs" onMouseLeave={() => setSel(null)}>
+      <div className="@container">
+      <div className={`grid grid-cols-4 gap-1.5 ${MATRIX_TEXT}`} onMouseLeave={() => setSel(null)}>
         {ROLES.chacha20.map((role, i) => {
           const inCol = col.includes(i), inDiag = diag.includes(i);
           const dim = sel !== null && !inCol && !inDiag;
@@ -29,7 +30,7 @@ export function HeroMatrix({ words }: { words: number[] }) {
               onBlur={() => setSel(null)}
               aria-describedby="qr-caption"
               aria-label={`${i}-so'z, ${ROLE_META[role].name}: ${word(words[i])}`}
-              className={`relative rounded-md border px-1 py-3 text-center tabular-nums transition-opacity duration-200 ease-out ${ROLE_META[role].cls} ${
+              className={`relative whitespace-nowrap rounded-md border px-0.5 py-3.5 text-center tabular-nums transition-opacity duration-200 ease-out ${ROLE_META[role].cls} ${
                 dim ? "opacity-30" : "opacity-100"
               } ${i === sel ? "outline-2 outline-offset-2 outline-accent" : ""}`}
             >
@@ -40,6 +41,7 @@ export function HeroMatrix({ words }: { words: number[] }) {
             </button>
           );
         })}
+      </div>
       </div>
       <figcaption id="qr-caption" aria-live="polite" className="mt-4 min-h-[3.2em] text-xs leading-relaxed text-muted">
         {sel === null ? (

@@ -77,22 +77,28 @@ export function RoleLegend() {
   );
 }
 
+/** 8 belgili hex so'z katakka har doim sig'sin: shrift matritsa kengligidan (container query) hisoblanadi.
+ *  Katak kontenti ≈ W/4 − 10.5px, 8 mono belgi ≈ 5.2em (zaxira bilan) → 4.8cqi − 2px, 9–13px oralig'ida. */
+export const MATRIX_TEXT = "font-mono text-[clamp(9px,calc(4.8cqi-2px),13px)] leading-none";
+
 /** 4×4 holat matritsasi. state berilmasa — rollar sxemasi; changed — oldingi holatdan farq qilgan so'zlar. */
 export function StateMatrix({ cipher, state, changed }: { cipher: CipherName; state?: Uint32Array; changed?: boolean[] }) {
   return (
-    <div className="grid grid-cols-4 gap-1.5 font-mono text-[11px] sm:text-xs" role="list" aria-label={`${cipher} holat matritsasi`}>
+    <div className="@container">
+    <div className={`grid grid-cols-4 gap-1.5 ${MATRIX_TEXT}`} role="list" aria-label={`${cipher} holat matritsasi`}>
       {ROLES[cipher].map((role, i) => (
         <div
           key={i}
           role="listitem"
           aria-label={`${i}-so'z, ${ROLE_META[role].name}${state ? `: ${word(state[i])}` : ""}`}
-          className={`rounded-md border px-1 py-2.5 text-center tabular-nums ${
+          className={`whitespace-nowrap rounded-md border px-0.5 py-3 text-center tabular-nums ${
             state && changed ? (changed[i] ? "border-accent bg-surface text-fg" : "border-line bg-surface text-muted") : ROLE_META[role].cls
           }`}
         >
           {state ? word(state[i]) : ROLE_META[role].short}
         </div>
       ))}
+    </div>
     </div>
   );
 }

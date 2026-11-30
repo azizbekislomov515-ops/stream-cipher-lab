@@ -35,7 +35,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - name: Typecheck
-        run: npx tsc --noEmit
+        run: npx next typegen && npx tsc --noEmit
       - name: Test vektorlari va hujumlar
         run: npm test
       - run: npm run build

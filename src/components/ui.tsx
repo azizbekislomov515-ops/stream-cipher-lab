@@ -1,88 +1,103 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { ROLES, word, type CipherName, type Role } from "@/lib/ciphers";
 
-export function Section({ id, kicker, title, children }: { id?: string; kicker: string; title: string; children: ReactNode }) {
+// ── Button ────────────────────────────────────────────────────────────────
+type Variant = "primary" | "secondary" | "quiet";
+const VARIANT: Record<Variant, string> = {
+  primary: "rounded-md bg-accent px-4 text-on-accent hover:opacity-90",
+  secondary: "rounded-md border border-line-strong bg-surface px-4 text-fg hover:border-fg/40",
+  quiet: "text-fg underline decoration-line-strong underline-offset-[6px] hover:decoration-accent",
+};
+
+/** Havolalar uchun ham: <Link className={buttonClass("primary")}> */
+export const buttonClass = (variant: Variant = "primary", extra = "") =>
+  `inline-flex min-h-11 items-center justify-center gap-2 text-base font-medium transition-opacity duration-200 ease-out disabled:pointer-events-none disabled:opacity-50 ${VARIANT[variant]} ${extra}`;
+
+export function Button({ variant = "primary", className = "", ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
+  return <button type="button" {...p} className={buttonClass(variant, className)} />;
+}
+
+// ── Card / Section / Field ────────────────────────────────────────────────
+export function Card({ title, children, className = "" }: { title?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section id={id} className="scroll-mt-20 py-12">
-      <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">{kicker}</p>
-      <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">{title}</h2>
+    <div className={`rounded-lg border border-line bg-surface p-5 sm:p-6 ${className}`}>
+      {title && <h3 className="mb-5 text-base font-semibold text-fg">{title}</h3>}
+      {children}
+    </div>
+  );
+}
+
+export function Kicker({ children }: { children: ReactNode }) {
+  return <div className="font-mono text-xs uppercase tracking-[0.14em] text-accent">{children}</div>;
+}
+
+/** Maqola bo'limi: o'qish ustuni ichida. */
+export function Section({ id, kicker, title, children }: { id: string; kicker: string; title: string; children: ReactNode }) {
+  return (
+    <section id={id} className="pt-20 first:pt-0" aria-labelledby={`${id}-h`}>
+      <Kicker>{kicker}</Kicker>
+      <h2 id={`${id}-h`} className="mt-3 font-display text-3xl tracking-[-0.01em] text-fg">{title}</h2>
       <div className="mt-6">{children}</div>
     </section>
   );
 }
 
-export function Card({ title, children, className = "" }: { title?: ReactNode; children: ReactNode; className?: string }) {
-  return (
-    <div className={`rounded-xl border border-line bg-panel/80 p-5 ${className}`}>
-      {title && <h3 className="mb-4 text-sm font-semibold text-white">{title}</h3>}
-      {children}
-    </div>
-  );
-}
-
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 flex items-baseline justify-between text-xs text-muted">
-        <span className="font-medium text-text/80">{label}</span>
-        {hint && <span className="font-mono">{hint}</span>}
+      <span className="mb-2 flex items-baseline justify-between gap-3 text-xs">
+        <span className="font-medium text-fg">{label}</span>
+        {hint && <span className="font-mono text-muted">{hint}</span>}
       </span>
       {children}
+      {error && <span role="alert" className="mt-2 block text-xs text-accent">{error}</span>}
     </label>
   );
 }
 
-export function Button({ children, variant = "primary", ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" }) {
-  const v =
-    variant === "primary"
-      ? "bg-accent text-ink hover:bg-accent/90 disabled:opacity-50"
-      : "border border-line text-text hover:border-accent/50 hover:text-white";
-  return (
-    <button {...p} className={`rounded-md px-3 py-2 text-sm font-medium transition ${v} ${p.className ?? ""}`}>
-      {children}
-    </button>
-  );
-}
-
-export const ROLE_META: Record<Role, { name: string; cls: string }> = {
-  c: { name: "Konstanta", cls: "border-role-c/40 bg-role-c/10 text-role-c" },
-  k: { name: "Kalit", cls: "border-role-k/40 bg-role-k/10 text-role-k" },
-  n: { name: "Nonce", cls: "border-role-n/40 bg-role-n/10 text-role-n" },
-  p: { name: "Hisoblagich", cls: "border-role-p/40 bg-role-p/10 text-role-p" },
+// ── State matrix ──────────────────────────────────────────────────────────
+// Bitta aksent bilan rol kodlash: kalit — to'ldirilgan, nonce — punktir, hisoblagich — to'liq chegara, konstanta — neytral.
+export const ROLE_META: Record<Role, { name: string; short: string; cls: string }> = {
+  c: { name: "Konstanta", short: "konst", cls: "border-transparent bg-subtle text-muted" },
+  k: { name: "Kalit", short: "kalit", cls: "border-accent/30 bg-accent/10 text-accent" },
+  n: { name: "Nonce", short: "nonce", cls: "border-dashed border-fg/45 bg-surface text-fg" },
+  p: { name: "Hisoblagich", short: "hisob", cls: "border-fg/70 bg-surface text-fg" },
 };
 
 export function RoleLegend() {
   return (
-    <div className="flex flex-wrap gap-3 text-xs">
+    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted" aria-label="Rollar">
       {(Object.keys(ROLE_META) as Role[]).map((r) => (
-        <span key={r} className="flex items-center gap-1.5 text-muted">
-          <span className={`size-3 rounded-sm border ${ROLE_META[r].cls}`} />
+        <li key={r} className="flex items-center gap-2">
+          <span className={`size-3 rounded-[3px] border ${ROLE_META[r].cls}`} aria-hidden />
           {ROLE_META[r].name}
-        </span>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
-/** 4×4 holat matritsasi. state berilmasa — faqat rollar sxemasi; changed — oldingi holatdan farq qilgan so'zlar. */
+/** 4×4 holat matritsasi. state berilmasa — rollar sxemasi; changed — oldingi holatdan farq qilgan so'zlar. */
 export function StateMatrix({ cipher, state, changed }: { cipher: CipherName; state?: Uint32Array; changed?: boolean[] }) {
   return (
-    <div className="grid grid-cols-4 gap-1.5 font-mono text-[11px] sm:text-xs">
+    <div className="grid grid-cols-4 gap-1.5 font-mono text-[11px] sm:text-xs" role="list" aria-label={`${cipher} holat matritsasi`}>
       {ROLES[cipher].map((role, i) => (
         <div
           key={i}
-          className={`relative rounded-md border px-1.5 py-2 text-center transition ${
-            state && changed ? (changed[i] ? "border-accent/60 bg-accent/10 text-white" : "border-line bg-ink text-muted") : ROLE_META[role].cls
+          role="listitem"
+          aria-label={`${i}-so'z, ${ROLE_META[role].name}${state ? `: ${word(state[i])}` : ""}`}
+          className={`rounded-md border px-1 py-2.5 text-center tabular-nums ${
+            state && changed ? (changed[i] ? "border-accent bg-surface text-fg" : "border-line bg-surface text-muted") : ROLE_META[role].cls
           }`}
         >
-          <span className="absolute left-1 top-0.5 text-[9px] opacity-50">{i}</span>
-          {state ? word(state[i]) : ROLE_META[role].name}
+          {state ? word(state[i]) : ROLE_META[role].short}
         </div>
       ))}
     </div>
   );
 }
 
+// ── helpers ───────────────────────────────────────────────────────────────
 /** Hex ni baytlar bo'yicha bo'shliq bilan. */
 export const spaced = (hex: string) => hex.replace(/(..)(?!$)/g, "$1 ");
 

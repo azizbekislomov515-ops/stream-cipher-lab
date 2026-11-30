@@ -2,68 +2,68 @@ import { useEffect, useMemo, useState } from "react";
 import { NONCE_BYTES, fromUtf8, randomBytes, toHex, utf8, xorStream, type CipherName } from "@/lib/ciphers";
 import { bitFlip } from "@/lib/attacks";
 import { Card, Field, spaced } from "@/components/ui";
-import { CardHead, Hex, Pill } from "./controls";
+import { CardHead, Hex, Status } from "./controls";
 
 export function BitFlip({ cipher }: { cipher: CipherName }) {
   const [msg, setMsg] = useState("TO'LOV: 0100 USD -> ALI. Tasdiq kodi 7731");
   const [known, setKnown] = useState("0100 USD -> ALI");
   const [target, setTarget] = useState("9900 USD -> EVE");
   const [k, setK] = useState<{ key: Uint8Array; nonce: Uint8Array } | null>(null);
+  // Tasodifiy kalit — faqat brauzerda
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setK({ key: randomBytes(32), nonce: randomBytes(NONCE_BYTES[cipher]) }), [cipher]);
 
   const r = useMemo(() => {
     if (!k) return null;
     const c = xorStream(cipher, k.key, k.nonce, utf8(msg));
-    const pos = utf8(msg).length - utf8(msg.slice(msg.indexOf(known))).length;
-    try {
-      if (msg.indexOf(known) < 0) throw new Error("Ma'lum bo'lak xabar ichida topilmadi");
-      const forged = bitFlip(c, pos, utf8(known), utf8(target));
-      return { c, forged, pos, len: utf8(known).length, out: fromUtf8(xorStream(cipher, k.key, k.nonce, forged)) };
-    } catch (e) {
-      return { c, error: (e as Error).message };
-    }
+    const at = msg.indexOf(known);
+    if (!known || at < 0) return { c, error: "Ma'lum bo'lak xabar ichida topilmadi" };
+    if (utf8(known).length !== utf8(target).length) return { c, error: "Almashtiriladigan bo'lak ma'lum bo'lak bilan bir xil uzunlikda bo'lishi kerak" };
+    const pos = utf8(msg.slice(0, at)).length;
+    const forged = bitFlip(c, pos, utf8(known), utf8(target));
+    return { c, forged, pos, len: utf8(known).length, out: fromUtf8(xorStream(cipher, k.key, k.nonce, forged)) };
   }, [k, cipher, msg, known, target]);
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
-      <Card title="Hujumchi kalitni bilmaydi, faqat xabar formatini biladi">
-        <div className="space-y-4">
-          <Field label="Yuboruvchining xabari (shifrlanadi)"><input value={msg} onChange={(e) => setMsg(e.target.value)} /></Field>
-          <div className="grid grid-cols-2 gap-3">
+    <div className="grid items-start gap-5 xl:grid-cols-2">
+      <Card title="Hujumchi: kalitni bilmaydi, formatni biladi">
+        <div className="space-y-5">
+          <Field label="Yuboruvchining xabari"><input value={msg} onChange={(e) => setMsg(e.target.value)} /></Field>
+          <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Ma'lum bo'lak"><input value={known} onChange={(e) => setKnown(e.target.value)} /></Field>
-            <Field label="Almashtiriladigan bo'lak" hint={`${utf8(target).length}/${utf8(known).length} bayt`}>
-              <input value={target} onChange={(e) => setTarget(e.target.value)} />
+            <Field label="Yangi bo'lak" hint={`${utf8(target).length}/${utf8(known).length} bayt`} error={r && "error" in r ? r.error : undefined}>
+              <input value={target} onChange={(e) => setTarget(e.target.value)} aria-invalid={!!(r && "error" in r)} />
             </Field>
           </div>
           <Hex label="Ushlab olingan shifrmatn C" value={r ? spaced(toHex(r.c)) : ""} />
-          <Hex label="Soxtalashtirilgan C′ = C ⊕ (ma'lum ⊕ maqsad)" value={r && "forged" in r && r.forged ? spaced(toHex(r.forged)) : ""} tone="bad" />
+          <Hex label="Soxta C′ = C ⊕ (ma'lum ⊕ yangi)" value={r && "forged" in r && r.forged ? spaced(toHex(r.forged)) : ""} broken />
         </div>
       </Card>
       <Card>
         <CardHead title="Qabul qiluvchi deshifrlaydi">
-          {r && "out" in r && <Pill tone="danger">Soxta xabar qabul qilindi</Pill>}
+          {r && "out" in r && <Status broken>Soxta xabar qabul qilindi</Status>}
         </CardHead>
-        {r && "error" in r ? (
-          <p className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">{r.error}</p>
-        ) : r && "out" in r ? (
-          <div className="space-y-4">
-            <div className="rounded-lg border border-danger/40 bg-danger/5 p-4 font-mono text-sm">
+        {r && "out" in r && r.out !== undefined ? (
+          <div className="space-y-5">
+            <p className="rounded-md border border-line bg-bg p-4 font-mono text-base leading-relaxed">
               {[...r.out].map((ch, i) => {
                 const b = utf8(r.out.slice(0, i)).length;
-                return <span key={i} className={b >= r.pos && b < r.pos + r.len ? "rounded-sm bg-danger/25 text-white" : "text-text/80"}>{ch}</span>;
+                const hit = b >= r.pos! && b < r.pos! + r.len!;
+                return <span key={i} className={hit ? "bg-accent/12 text-accent underline decoration-accent underline-offset-4" : "text-fg"}>{ch}</span>;
               })}
-            </div>
-            <p className="text-sm leading-6 text-text/80">
-              Qabul qiluvchi xabarni muvaffaqiyatli deshifrladi va o&apos;zgartirilganini sezmadi. Oqimli shifr <strong className="text-white">yaxlitlikni
+            </p>
+            <p className="text-base leading-[1.6] text-fg/85">
+              Xabar muvaffaqiyatli deshifrlandi va o&apos;zgartirilgani sezilmadi. Oqimli shifr <strong className="font-semibold">yaxlitlikni
               ta&apos;minlamaydi</strong>: shifrmatndagi har bir bit ochiq matnning aynan o&apos;sha bitini boshqaradi.
             </p>
-            <div className="rounded-lg border border-accent/30 bg-accent/5 p-4 text-sm leading-6">
-              <strong className="text-accent">Himoya:</strong> ChaCha20-Poly1305 (RFC 8439) AEAD. Poly1305 teg C′ uchun mos kelmaydi va qabul qiluvchi
-              xabarni deshifrlashdan oldin rad etadi.
-            </div>
+            <p className="border-l-2 border-accent pl-4 text-base leading-[1.6] text-muted">
+              <span className="font-medium text-fg">Himoya:</span> ChaCha20-Poly1305 (RFC 8439). Poly1305 tegi C′ uchun mos kelmaydi va xabar
+              deshifrlashdan oldin rad etiladi.
+            </p>
           </div>
-        ) : null}
+        ) : (
+          <p className="rounded-md bg-subtle p-4 text-xs text-muted">Chap tomondagi maydonlarni to&apos;g&apos;rilang, natija shu yerda ko&apos;rinadi.</p>
+        )}
       </Card>
     </div>
   );

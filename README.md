@@ -13,7 +13,7 @@
 ![Supabase](https://img.shields.io/badge/Supabase-RLS-3ecf8e?logo=supabase&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[**Jonli demo →**](https://stream-cipher-lab.vercel.app) · [Laboratoriya](https://stream-cipher-lab.vercel.app/lab) · [Dizayn (FigCraft)](design/)
+[**Jonli demo →**](https://stream-cipher-lab.vercel.app) · [Laboratoriya](https://stream-cipher-lab.vercel.app/lab) · [Dizayn](#dizayn)
 
 <img src="docs/home.png" alt="stream.lab bosh sahifasi" width="900" />
 
@@ -61,8 +61,8 @@ design/                 # FigCraft dizayn fayli va preview'lar
 - **Tashqi kripto kutubxonasi yo'q:** shifrlar o'quv maqsadida toza TypeScript'da yozilgan.
 - **Xavfsizlik:** Supabase'da RLS yoqilgan (faqat `select` va `insert`), CHECK cheklovlari va daqiqasiga 20 ta yozuv chegarasi (trigger) bor.
   Formada honeypot va 60 soniyalik cheklov ishlaydi. CSP, `X-Frame-Options`, `Referrer-Policy` va `Permissions-Policy` sarlavhalari o'rnatilgan.
-- **UX va a11y:** native radio segmented control'lar (klaviatura bilan ishlaydi), scrollspy qadamlar, nusxa olish tugmalari, `aria-live`
-  holatlar, skip-link, `prefers-reduced-motion`, WCAG AA kontrast, mobil menyu.
+- **UX va a11y:** light/dark (tizim sozlamasi bo'yicha), WCAG AA kontrast, ko'rinadigan fokus, ≥44px bosish maydonlari, native radio
+  boshqaruvlar, scrollspy qadamlar, maydon darajasidagi xato xabarlari, `aria-live` holatlar, yuklanish, bo'sh va xato holatlari.
 
 > [!WARNING]
 > Bu o'quv implementatsiyasi. Haqiqiy tizimlarda **ChaCha20-Poly1305 / XChaCha20-Poly1305** AEAD'ni libsodium, BoringSSL yoki WebCrypto
@@ -70,12 +70,27 @@ design/                 # FigCraft dizayn fayli va preview'lar
 
 ## Dizayn
 
-UI/UX FigCraft'da MCP orqali loyihalangan: rang tokenlari, tipografiya, komponentlar, desktop va mobil ekranlar
-([`design/stream-lab.figcraft`](design/stream-lab.figcraft)).
+Sokin, editorial interfeys: bitta neytral shkala va bitta aksent (vermilion). Aksent faqat diqqat talab qiladigan joyda ishlatiladi:
+asosiy amal va buzilgan, ya'ni hujum muvaffaqiyatli bo'lgan holat. Himoyalangan holat neytral ko'rinadi.
 
-| Foundations | Mobil |
+| Token | Light | Dark |
+|---|---|---|
+| Fon / sirt | `#FAFAF7` / `#FFFFFF` | `#111110` / `#181817` |
+| Matn / ikkilamchi matn | `#111111` / `#6B6B66` (5.1:1) | `#EDEDEA` / `#A3A29C` (7.4:1) |
+| Chegara | `#E8E6E1` | `#2A2A27` |
+| Aksent | `#B93A12` (5.5:1) | `#FF7A4D` (7.3:1) |
+
+- **Shriftlar:** sarlavhalar Instrument Serif, interfeys Geist, hex ma'lumotlar Geist Mono. Shkala 1.25, grid 4px, radius 8/12.
+- **Holat matritsasi:** rollar bitta aksent bilan kodlanadi: kalit to'ldirilgan, nonce punktir, hisoblagich to'liq chegara, konstanta neytral.
+- **Esda qoladigan detal:** bosh sahifadagi RFC matritsasi. So'zga hover yoki fokus qilinganda uning chorak raund sheriklari ajraladi.
+- **Harakat:** 200ms ease-out, faqat `transform` va `opacity`; `prefers-reduced-motion` hurmat qilinadi.
+- **Ikonkalar:** Lucide, 1.5px chiziq.
+
+| Dark | Mobil |
 |---|---|
-| <img src="design/previews/foundations.png" width="520" /> | <img src="design/previews/mobile.png" width="300" /> |
+| <img src="docs/home-dark.png" width="520" /> | <img src="docs/mobile.png" width="380" /> |
+
+<sub>[`design/`](design/) papkasida FigCraft'dagi birinchi (qorong'i) dizayn izlanishi saqlangan.</sub>
 
 ## Ishga tushirish
 
@@ -93,7 +108,7 @@ Supabase uchun `supabase/migrations/` dagi SQL fayllarni tartib bo'yicha bajarin
 ## Deploy
 
 [Vercel](https://vercel.com): repo ulangan, `main` ga har bir push production'ga chiqadi. Environment Variables bo'limida
-`NEXT_PUBLIC_SUPABASE_URL` va `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` bo'lishi kerak.
+`NEXT_PUBLIC_SUPABASE_URL` va `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` bo'lishi kerak. Faqat hujjat yoki dizayn fayllari o'zgargan commit'larda build `vercel.json` dagi `ignoreCommand` orqali o'tkazib yuboriladi.
 
 ## Manbalar
 

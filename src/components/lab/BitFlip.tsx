@@ -14,7 +14,7 @@ export function BitFlip({ cipher }: { cipher: CipherName }) {
   useEffect(() => setK({ key: randomBytes(32), nonce: randomBytes(NONCE_BYTES[cipher]) }), [cipher]);
 
   const r = useMemo(() => {
-    if (!k) return null;
+    if (!k || k.nonce.length !== NONCE_BYTES[cipher]) return null; // algoritm almashgan render
     const c = xorStream(cipher, k.key, k.nonce, utf8(msg));
     const at = msg.indexOf(known);
     if (!known || at < 0) return { c, error: "Ma'lum bo'lak xabar ichida topilmadi" };

@@ -20,7 +20,8 @@ export function NonceReuse({ cipher }: { cipher: CipherName }) {
   useEffect(regen, [cipher]);
 
   const r = useMemo(() => {
-    if (!k) return null;
+    // Algoritm almashgan render: eski nonce uzunligi mos emas, effekt yangisini yaratguncha kutamiz
+    if (!k || k.n1.length !== NONCE_BYTES[cipher]) return null;
     const P1 = utf8(p1), P2 = utf8(p2);
     const c1 = xorStream(cipher, k.key, k.n1, P1);
     const c2 = xorStream(cipher, k.key, reuse ? k.n1 : k.n2, P2);
